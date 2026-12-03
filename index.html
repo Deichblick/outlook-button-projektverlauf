@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projektverlauf</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"></script>
+<style>
+  :root { --blau:#0b3d5c; --hell:#e8f1f7; --gruen:#1f7a4d; --gelb:#fff4d6; --rot:#a3271f; --grau:#6b7280; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; padding: 14px; color: #1f2933; font-size: 14px; }
+  h1 { font-size: 16px; margin: 0 0 10px; color: var(--blau); }
+  .box { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; line-height: 1.4; }
+  .ok { background: #e6f4ec; color: var(--gruen); }
+  .offen { background: var(--gelb); color: #7a5a00; }
+  .fehler { background: #fbe9e7; color: var(--rot); }
+  .info { background: var(--hell); color: var(--blau); }
+  .klein { font-size: 12px; color: var(--grau); }
+  input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+  ul { list-style: none; padding: 0; margin: 8px 0 12px; max-height: 260px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; }
+  li { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+  li:last-child { border-bottom: none; }
+  li:hover { background: #f8fafc; }
+  li.aktiv { background: var(--hell); }
+  .typ { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }
+  .typ.lead { color: #8a4b08; }
+  .vorschlag { font-size: 11px; color: var(--gruen); font-weight: 600; margin-left: 6px; }
+  button { width: 100%; padding: 10px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; margin-bottom: 8px; }
+  .primaer { background: var(--blau); color: white; }
+  .sekundaer { background: var(--hell); color: var(--blau); }
+  button:disabled { opacity: .45; cursor: default; }
+  .versteckt { display: none; }
+</style>
+</head>
+<body>
+<h1>Projektverlauf</h1>
+<div id="status" class="box info">Lade …</div>
+
+<div id="auswahl" class="versteckt">
+  <input id="suche" type="search" placeholder="Projekt oder Lead suchen …" autocomplete="off">
+  <ul id="liste"></ul>
+  <button id="btnMail" class="primaer" disabled>Diese Mail hinzufügen</button>
+  <button id="btnThread" class="sekundaer" disabled>Ganzen Verlauf hinzufügen</button>
+  <div class="klein" id="gewaehlt"></div>
+</div>
+<div id="ergebnis" class="box versteckt"></div>
+
+<script>
+var CLIENT_ID = "36a25845-b33e-477a-aabc-dd17d2500731";
+var TENANT_ID = "c579b08f-a929-415e-879f-05ff3bfe38ee";
+var API = "https://automatisierung.deichserver.site/webhook/projekt-button/api";
+var SCOPES = ["User.Read", "Mail.Read"];
+
+var pca = null;
+var daten = { liste: [], vorschlag: null, threadNeu: 0 };
+var gewaehlt = null;
+var restId = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function zeige(id, an) { $(id).classList.toggle("versteckt", !an); }
+function status(text, art) { var s = $("status"); s.className = "box " + art; s.innerHTML = text; }
+
+async function token() {
+  if (!pca) {
+    pca = await msal.createNestablePublicClientApplication({ auth: { clientId: CLIENT_ID, authority: "https://login.microsoftonline.com/" + TENANT_ID } });
+  }
+  var req = { scopes: SCOPES };
+  try {
+    var r = await pca.acquireTokenSilent(req);
+    return r.accessToken;
+  } catch (e) {
+    var r2 = await pca.acquireTokenPopup(req);
+    return r2.accessToken;
+  }
+}
+
+async function api(body) {
+  var t = await token();
+  var res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + t }, body: JSON.stringify(body) });
+  var j = await res.json().catch(function () { return {}; });
+  if (!res.ok || j.ok === false) throw new Error(j.fehler || ("Fehler " + res.status));
+  return j;
+}
+
+function datum(iso) { if (!iso) return ""; var d = new Date(iso); return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }); }
+
+function liste() {
+  var q = $("suche").value.trim().toLowerCase();
+  var items = daten.liste.filter(function (x) { return !q || (x.name + " " + (x.firma || "")).toLowerCase().indexOf(q) >= 0; });
+  if (!q && daten.vorschlag) {
+    items = [daten.vorschlag].concat(items.filter(function (x) { return x.id !== daten.vorschlag.id; }));
+  }
+  items = items.slice(0, 40);
+  $("liste").innerHTML = items.map(function (x) {
+    var vorschlag = daten.vorschlag && daten.vorschlag.id === x.id ? '<span class="vorschlag">Vorschlag</span>' : "";
+    var aktiv = gewaehlt && gewaehlt.id === x.id ? " aktiv" : "";
+    return '<li data-id="' + esc(x.id) + '" class="' + aktiv + '"><span class="typ ' + (x.typ === "lead" ? "lead" : "") + '">' + (x.typ === "lead" ? "Lead" : "Projekt") + "</span>" + vorschlag + "<br>" + esc(x.name) + (x.status ? ' <span class="klein">· ' + esc(x.status) + "</span>" : "") + "</li>";
+  }).join("") || '<li class="klein">Nichts gefunden</li>';
+  Array.prototype.forEach.call($("liste").querySelectorAll("li[data-id]"), function (li) {
+    li.onclick = function () { waehle(li.getAttribute("data-id")); };
+  });
+}
+
+function waehle(id) {
+  gewaehlt = daten.liste.filter(function (x) { return x.id === id; })[0] || null;
+  $("btnMail").disabled = !gewaehlt;
+  $("btnThread").disabled = !gewaehlt || daten.threadNeu < 1;
+  $("gewaehlt").textContent = gewaehlt ? "Ausgewählt: " + gewaehlt.name : "";
+  liste();
+}
+
+async function laden() {
+  zeige("ergebnis", false);
+  gewaehlt = null;
+  var item = Office.context.mailbox.item;
+  if (!item) { status("Bitte eine Mail öffnen.", "info"); zeige("auswahl", false); return; }
+  status("Prüfe diese Mail …", "info");
+  try {
+    restId = Office.context.mailbox.convertToRestId(item.itemId, Office.MailboxEnums.RestVersion.v2_0);
+    var j = await api({ aktion: "status", restId: restId });
+    daten = j;
+    var t = "";
+    if (j.erfasst) {
+      t = "✓ <b>Schon im Projektverlauf</b><br>" + esc(j.erfasst.targetName || "") + ' <span class="klein">(' + datum(j.erfasst.erfasstAm) + ")</span>";
+      status(t, "ok");
+    } else {
+      t = "<b>Diese Mail ist noch nicht im Projektverlauf.</b>";
+      if (j.vorschlag) t += "<br>Vorschlag: " + esc(j.vorschlag.name);
+      status(t, "offen");
+    }
+    if (j.threadGesamt > 1) {
+      $("status").innerHTML += '<br><span class="klein">Verlauf: ' + j.threadErfasst + " von " + j.threadGesamt + " Mails erfasst</span>";
+    }
+    $("btnThread").textContent = j.threadNeu > 0 ? "Ganzen Verlauf hinzufügen (" + j.threadNeu + " neu)" : "Verlauf ist vollständig erfasst";
+    zeige("auswahl", true);
+    if (j.vorschlag) waehle(j.vorschlag.id); else { $("btnMail").disabled = true; $("btnThread").disabled = true; liste(); }
+    $("btnMail").disabled = !gewaehlt || !!j.erfasst;
+  } catch (e) {
+    status("Konnte die Mail nicht prüfen: " + esc(e.message), "fehler");
+  }
+}
+
+async function hinzufuegen(modus) {
+  if (!gewaehlt) return;
+  $("btnMail").disabled = true; $("btnThread").disabled = true;
+  var e = $("ergebnis"); e.className = "box info"; e.innerHTML = "Wird übernommen …"; zeige("ergebnis", true);
+  try {
+    var j = await api({ aktion: "hinzufuegen", modus: modus, restId: restId, ziel: { id: gewaehlt.id, name: gewaehlt.name, typ: gewaehlt.typ } });
+    e.className = "box ok";
+    e.innerHTML = j.anzahl > 0
+      ? "✓ " + j.anzahl + (j.anzahl === 1 ? " Mail wird" : " Mails werden") + " zu <b>" + esc(gewaehlt.name) + "</b> hinzugefügt. Projektgeschichte und Stand aktualisieren sich in ein bis zwei Minuten."
+      : "Alles schon erfasst, nichts zu tun.";
+    setTimeout(laden, 4000);
+  } catch (err) {
+    e.className = "box fehler"; e.innerHTML = "Hat nicht geklappt: " + esc(err.message);
+    $("btnMail").disabled = false; $("btnThread").disabled = daten.threadNeu < 1;
+  }
+}
+
+Office.onReady(function () {
+  if (!Office.context.requirements.isSetSupported("NestedAppAuth", "1.1")) {
+    status("Diese Outlook-Version unterstützt die Anmeldung für den Button noch nicht. Bitte neues Outlook oder Outlook im Browser nutzen.", "fehler");
+    return;
+  }
+  $("suche").addEventListener("input", liste);
+  $("btnMail").onclick = function () { hinzufuegen("mail"); };
+  $("btnThread").onclick = function () { hinzufuegen("verlauf"); };
+  if (Office.context.mailbox.addHandlerAsync) {
+    Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, function () { laden(); });
+  }
+  laden();
+});
+</script>
+</body>
+</html>
