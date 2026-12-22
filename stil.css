@@ -1,0 +1,131 @@
+/* Aussehen des Add-ins, übernommen aus dem Deichblick OS (web/src/styles.css, „Frischer Anstrich“, und stile/knoepfe-rosa.css).
+   Gilt für index.html (Mail lesen) und verfassen.html (Mail schreiben). Hell oder dunkel setzt aussehen.js über data-theme.
+   Mischfarben stehen fest ausgerechnet da statt mit color-mix(), damit auch ältere Outlook-Fassungen am Mac sie zeigen. */
+@font-face {
+  font-family: "Schibsted Grotesk Variable"; font-style: normal; font-display: swap; font-weight: 400 900;
+  src: url(schrift/schibsted-grotesk-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Schibsted Grotesk Variable"; font-style: normal; font-display: swap; font-weight: 400 900;
+  src: url(schrift/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --deich, --priel und --lila sind hell einen Hauch dunkler als im OS, damit die kleinen Marken gut lesbar sind */
+:root {
+  --schlick: #eaf1ee; --papier: #ffffff; --papier-2: #f2f6f4; --linie: #dfe7e3; --linie-2: #ccd8d2;
+  --tinte: #1c2a31; --tinte-2: #52626b; --tinte-3: #7d8b92;
+  --deich: #1c7050; --deich-hell: #d8f1e5; --priel: #1a66aa; --priel-hell: #dcebfa;
+  --gelb-hell: #fdefcc; --rot-hell: #fde0da; --lila: #6a49cc; --lila-hell: #ebe4fd;
+  --rosa: #ff1564; --rosa-hell: #ffe8f0;
+  --glanz: rgba(255, 255, 255, .7);
+  --schatten: 0 1px 2px rgba(18, 48, 38, .06), 0 4px 14px rgba(18, 48, 38, .06);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --schlick: #0f171b; --papier: #18242a; --papier-2: #1f2d34; --linie: #2a3a41; --linie-2: #36484f;
+  --tinte: #e2e9e5; --tinte-2: #9fb0a9; --tinte-3: #73847e;
+  --deich: #5fcf9f; --deich-hell: #183a2d; --priel: #6cb6f2; --priel-hell: #16314a;
+  --gelb-hell: #3b2f12; --rot-hell: #44211b; --lila: #a98cff; --lila-hell: #2c2350;
+  --rosa-hell: #3a2230;
+  --glanz: rgba(255, 255, 255, .07);
+  --schatten: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 16px; background: var(--schlick); color: var(--tinte);
+  font-family: "Schibsted Grotesk Variable", "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
+.versteckt { display: none !important; }
+.klein { font-size: 12.5px; color: var(--tinte-2); }
+
+/* Kopf mit dem Fisch wie oben links im Deichblick OS */
+.kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.kopf img { width: 40px; height: 35px; flex: none; margin-left: -4px; }
+h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
+.aussehen-knopf {
+  flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: none; color: var(--tinte-2); cursor: pointer; transition: background .15s, color .15s;
+}
+.aussehen-knopf:hover { background: var(--papier); color: var(--tinte); }
+.aussehen-knopf svg { width: 18px; height: 18px; }
+
+/* Hinweise */
+.box { border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; overflow-wrap: anywhere; }
+.box b { font-weight: 650; }
+.ok { background: var(--deich-hell); }
+.offen { background: var(--gelb-hell); }
+.fehler { background: var(--rot-hell); }
+.info { background: var(--priel-hell); }
+#ergebnis { margin-top: 12px; }
+
+/* Suche und Liste */
+input[type=search] {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--linie-2); border-radius: 12px; background: var(--papier); outline: none;
+}
+input[type=search]::placeholder { color: var(--tinte-2); opacity: 1; }
+input[type=search]:focus { border-color: var(--priel); box-shadow: 0 0 0 3px var(--priel-hell); }
+ul {
+  list-style: none; margin: 10px 0 14px; padding: 6px; max-height: 300px; overflow-y: auto;
+  background: var(--papier); border-radius: 18px; box-shadow: var(--schatten);
+}
+li { padding: 8px 10px; border-radius: 12px; overflow-wrap: anywhere; }
+li + li { margin-top: 2px; }
+li[data-id] { cursor: pointer; }
+li[data-id]:hover { background: var(--papier-2); }
+li.aktiv, li.aktiv[data-id]:hover { background: var(--rosa-hell); box-shadow: inset 0 0 0 1.5px var(--rosa); }
+.marken { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 3px; }
+.marke { font-size: 11.5px; line-height: 1.5; font-weight: 600; border-radius: 99px; padding: 1px 8px; background: var(--priel-hell); color: var(--priel); }
+.marke.lead { background: var(--lila-hell); color: var(--lila); }
+.marke.vorschlag { background: var(--deich-hell); color: var(--deich); }
+.name { font-weight: 550; }
+
+/* Knöpfe zum Anfassen: heben sich beim Überfahren, drücken sich beim Klicken */
+.knopf {
+  display: block; width: 100%; padding: 9px 16px; margin-bottom: 12px; border-radius: 12px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--linie-2); background: linear-gradient(180deg, var(--papier), var(--papier-2));
+  box-shadow: inset 0 1px 0 var(--glanz), 0 2px 0 var(--linie-2), 0 3px 10px rgba(18, 48, 38, .06);
+  transition: transform .09s ease, box-shadow .09s ease, filter .12s ease;
+}
+.knopf:hover:not(:disabled) { transform: translateY(-1px); border-color: #e67fa3; box-shadow: inset 0 1px 0 var(--glanz), 0 3px 0 var(--linie-2), 0 6px 16px rgba(18, 48, 38, .1); }
+.knopf:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 2px rgba(18, 48, 38, .12); }
+.knopf.haupt {
+  color: #fff; border-color: #d11152; background: linear-gradient(180deg, #ff3a7d, #ff1564);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 #9e0d3e, 0 4px 12px rgba(255, 21, 100, .28);
+}
+.knopf.haupt:hover:not(:disabled) { filter: brightness(1.04); border-color: #d11152; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 #9e0d3e, 0 8px 18px rgba(255, 21, 100, .34); }
+.knopf.haupt:active:not(:disabled) { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .22); }
+.knopf:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+/* Schalter beim Verfassen */
+.schalter {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 12px; cursor: pointer; font-weight: 600;
+  background: var(--papier); border-radius: 18px; box-shadow: var(--schatten);
+}
+.schalter span { flex: 1; }
+.schalter input {
+  -webkit-appearance: none; appearance: none; order: 1; flex: none; position: relative; width: 38px; height: 22px; margin: 0;
+  border-radius: 99px; background: var(--tinte-3); cursor: pointer; transition: background .15s;
+}
+.schalter input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s;
+}
+.schalter input:checked { background: var(--rosa); }
+.schalter input:checked::after { transform: translateX(16px); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+/* Windows-Kontrastfarben: Schatten und Flächen fallen dort weg, Umrisse müssen bleiben */
+@media (forced-colors: active) {
+  li.aktiv { outline: 2px solid Highlight; outline-offset: -2px; }
+  .schalter input { -webkit-appearance: auto; appearance: auto; width: 18px; height: 18px; }
+  .schalter input::after { display: none; }
+}

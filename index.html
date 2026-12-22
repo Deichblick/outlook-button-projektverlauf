@@ -4,44 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projektverlauf</title>
+<script src="aussehen.js"></script>
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"></script>
-<style>
-  :root { --blau:#0b3d5c; --hell:#e8f1f7; --gruen:#1f7a4d; --gelb:#fff4d6; --rot:#a3271f; --grau:#6b7280; }
-  * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; padding: 14px; color: #1f2933; font-size: 14px; }
-  h1 { font-size: 16px; margin: 0 0 10px; color: var(--blau); }
-  .box { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; line-height: 1.4; }
-  .ok { background: #e6f4ec; color: var(--gruen); }
-  .offen { background: var(--gelb); color: #7a5a00; }
-  .fehler { background: #fbe9e7; color: var(--rot); }
-  .info { background: var(--hell); color: var(--blau); }
-  .klein { font-size: 12px; color: var(--grau); }
-  input[type=search] { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
-  ul { list-style: none; padding: 0; margin: 8px 0 12px; max-height: 260px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; }
-  li { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
-  li:last-child { border-bottom: none; }
-  li:hover { background: #f8fafc; }
-  li.aktiv { background: var(--hell); }
-  .typ { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--grau); }
-  .typ.lead { color: #8a4b08; }
-  .vorschlag { font-size: 11px; color: var(--gruen); font-weight: 600; margin-left: 6px; }
-  button { width: 100%; padding: 10px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; margin-bottom: 8px; }
-  .primaer { background: var(--blau); color: white; }
-  .sekundaer { background: var(--hell); color: var(--blau); }
-  button:disabled { opacity: .45; cursor: default; }
-  .versteckt { display: none; }
-</style>
+<link rel="stylesheet" href="stil.css">
 </head>
 <body>
-<h1>Projektverlauf</h1>
+<header class="kopf">
+  <img src="blicky.svg" alt="">
+  <h1>Projektverlauf</h1>
+  <button id="aussehen" class="aussehen-knopf" type="button"></button>
+</header>
 <div id="status" class="box info">Lade …</div>
 
 <div id="auswahl" class="versteckt">
   <input id="suche" type="search" placeholder="Projekt oder Lead suchen …" autocomplete="off">
   <ul id="liste"></ul>
-  <button id="btnMail" class="primaer" disabled>Diese Mail hinzufügen</button>
-  <button id="btnThread" class="sekundaer" disabled>Ganzen Verlauf hinzufügen</button>
+  <button id="btnMail" class="knopf haupt" disabled>Diese Mail hinzufügen</button>
+  <button id="btnThread" class="knopf" disabled>Ganzen Verlauf hinzufügen</button>
   <div class="klein" id="gewaehlt"></div>
 </div>
 <div id="ergebnis" class="box versteckt"></div>
@@ -94,9 +74,9 @@ function liste() {
   }
   items = items.slice(0, 40);
   $("liste").innerHTML = items.map(function (x) {
-    var vorschlag = daten.vorschlag && daten.vorschlag.id === x.id ? '<span class="vorschlag">Vorschlag</span>' : "";
+    var vorschlag = daten.vorschlag && daten.vorschlag.id === x.id ? '<span class="marke vorschlag">Vorschlag</span>' : "";
     var aktiv = gewaehlt && gewaehlt.id === x.id ? " aktiv" : "";
-    return '<li data-id="' + esc(x.id) + '" class="' + aktiv + '"><span class="typ ' + (x.typ === "lead" ? "lead" : "") + '">' + (x.typ === "lead" ? "Lead" : "Projekt") + "</span>" + vorschlag + "<br>" + esc(x.name) + (x.status ? ' <span class="klein">· ' + esc(x.status) + "</span>" : "") + "</li>";
+    return '<li data-id="' + esc(x.id) + '" class="' + aktiv + '"><div class="marken"><span class="marke ' + (x.typ === "lead" ? "lead" : "") + '">' + (x.typ === "lead" ? "Lead" : "Projekt") + "</span>" + vorschlag + '</div><span class="name">' + esc(x.name) + "</span>" + (x.status ? ' <span class="klein">· ' + esc(x.status) + "</span>" : "") + "</li>";
   }).join("") || '<li class="klein">Nichts gefunden</li>';
   Array.prototype.forEach.call($("liste").querySelectorAll("li[data-id]"), function (li) {
     li.onclick = function () { waehle(li.getAttribute("data-id")); };
@@ -159,7 +139,10 @@ async function hinzufuegen(modus) {
   }
 }
 
+Aussehen.knopf($("aussehen"));
+
 Office.onReady(function () {
+  Aussehen.outlookFolgen();
   if (!Office.context.requirements.isSetSupported("NestedAppAuth", "1.1")) {
     status("Diese Outlook-Version unterstützt die Anmeldung für den Button noch nicht. Bitte neues Outlook oder Outlook im Browser nutzen.", "fehler");
     return;
